@@ -50,7 +50,7 @@ class ContactCubit extends Cubit<ContactState> {
         // 2. استخدم المفتاح الصحيح لتحديث البيانات في Hive
         await _box.put(keyToUpdate, updatedContact);
 
-        // apdate the state
+        // update the state
         getAllContacts();
       } else {
         emit(ContactError('لم يتم العثور على جهة الاتصال لتحديثها'));
