@@ -38,11 +38,23 @@ class ContactCubit extends Cubit<ContactState> {
     }
   }
 
-  Future<void> editContact(ContactModel contact) async {
+  Future<void> editContact(ContactModel updatedContact) async {
     try {
-      await _box.put(contact.key, contact);
+      // 1. ابحث عن المفتاح (key) الخاص بالعنصر الذي يمتلك نفس الـ ID
+      final keyToUpdate = _box.keys.firstWhere(
+        (k) => _box.get(k)?.id == updatedContact.id,
+        orElse: () => null,
+      );
 
-      getAllContacts();
+      if (keyToUpdate != null) {
+        // 2. استخدم المفتاح الصحيح لتحديث البيانات في Hive
+        await _box.put(keyToUpdate, updatedContact);
+
+        // apdate the state
+        getAllContacts();
+      } else {
+        emit(ContactError('لم يتم العثور على جهة الاتصال لتحديثها'));
+      }
     } catch (e) {
       emit(ContactError('Issue in editing contact: $e'));
     }

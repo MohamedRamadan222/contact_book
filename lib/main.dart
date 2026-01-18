@@ -27,7 +27,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => ContactCubit()..getAllContacts(),
-      child: MaterialApp(title: 'Contact Book ', home: Home()),
+      child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Contact Book ', home: Home()),
     );
   }
 }

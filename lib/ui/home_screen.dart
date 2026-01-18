@@ -5,6 +5,7 @@ import 'package:contact_book/bloc/contact_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/v8.dart';
 
 import '../models/contact_model.dart';
 
@@ -21,11 +22,12 @@ class _HomeState extends State<Home> {
 
   void _showAddContactDialog(BuildContext context) {
     Uint8List? selectedImage;
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('إضافة جهة اتصال جديدة'),
+          title: const Text('Add New Contact'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -37,7 +39,6 @@ class _HomeState extends State<Home> {
                       source: ImageSource.gallery,
                       imageQuality: 50,
                     );
-
                     if (image != null) {
                       final bytes = await image.readAsBytes();
                       setDialogState(() {
@@ -56,14 +57,14 @@ class _HomeState extends State<Home> {
                         : null,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 15),
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'الاسم'),
+                  decoration: const InputDecoration(labelText: 'Name'),
                 ),
                 TextField(
                   controller: phoneController,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+                  decoration: const InputDecoration(labelText: 'Phone Number'),
                   keyboardType: TextInputType.phone,
                 ),
               ],
@@ -72,19 +73,18 @@ class _HomeState extends State<Home> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('إلغاء'),
+              child: const Text('الغاء'),
             ),
             ElevatedButton(
               onPressed: () {
                 if (nameController.text.isNotEmpty &&
                     phoneController.text.isNotEmpty) {
                   final newContact = ContactModel(
-                    id: DateTime.now().toString(),
+                    id: UuidV8().generate(),
                     name: nameController.text,
                     phoneNumber: phoneController.text,
                     imageBytes: selectedImage,
                   );
-
                   context.read<ContactCubit>().addContact(newContact);
                   Navigator.pop(context);
                 }
@@ -97,8 +97,89 @@ class _HomeState extends State<Home> {
     );
   }
 
-  void _editContactDialog(BuildContext context, ContactModel contact) {
-    // showDialog(context: context, builder: () => )
+  void _showEditContactDialog(BuildContext context, ContactModel contactM) {
+    nameController.text = contactM.name;
+    phoneController.text = contactM.phoneNumber;
+
+    Uint8List? tempSelectedImage = contactM.imageBytes;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('تعديل جهة الاتصال'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () async {
+                    final ImagePicker picker = ImagePicker();
+                    final XFile? image = await picker.pickImage(
+                      source: ImageSource.gallery,
+                    );
+                    if (image != null) {
+                      final bytes = await image.readAsBytes();
+                      setDialogState(() {
+                        tempSelectedImage = bytes;
+                      });
+                    }
+                  },
+                  child: CircleAvatar(
+                    radius: 40,
+                    backgroundColor: Colors.grey[300],
+                    backgroundImage: tempSelectedImage != null
+                        ? MemoryImage(tempSelectedImage!)
+                        : null,
+                    child: tempSelectedImage == null
+                        ? const Icon(Icons.add_a_photo)
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'الاسم'),
+                ),
+                TextField(
+                  controller: phoneController,
+                  decoration: const InputDecoration(labelText: 'الرقم'),
+                  keyboardType: TextInputType.phone,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                nameController.clear();
+                phoneController.clear();
+                Navigator.pop(context);
+              },
+              child: const Text('الغاء'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameController.text.isNotEmpty &&
+                    phoneController.text.isNotEmpty) {
+                  final updatedContact = ContactModel(
+                    id: contactM.id,
+                    name: nameController.text,
+                    phoneNumber: phoneController.text,
+                    imageBytes: tempSelectedImage,
+                  );
+                  context.read<ContactCubit>().editContact(updatedContact);
+                  nameController.clear();
+                  phoneController.clear();
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -130,7 +211,7 @@ class _HomeState extends State<Home> {
                     title: Text(contact.name),
                     subtitle: Text(contact.phoneNumber),
                     onTap: () {
-                      context.read<ContactCubit>().editContact(contact);
+                      _showEditContactDialog(context, contact);
                     },
                   ),
                 );
